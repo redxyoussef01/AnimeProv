@@ -1,0 +1,13 @@
+# Dependencies
+**/node_modules/
+.DS_Store
+Thumbs.db
+
+# Project Specific
+videos/
+server/progress.csv
+server/subscriptions.csv
+
+# Build files
+client/dist/
+server/dist/
