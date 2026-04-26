@@ -34,6 +34,46 @@ if (!fs.existsSync(VIDEO_DIR)) {
     fs.mkdirSync(VIDEO_DIR, { recursive: true });
 }
 
+// Intelligent cover art endpoint with fuzzy matching
+app.get('/stream/:animeName/cover.jpg', (req, res) => {
+    const animeName = req.params.animeName;
+    const searchName = animeName.toLowerCase().trim();
+    
+    // 1. Try exact folder: videos/Anime Name/cover.jpg
+    let coverPath = path.join(VIDEO_DIR, animeName, 'cover.jpg');
+    if (fs.existsSync(coverPath)) return res.sendFile(coverPath);
+
+    // 2. Search for any folder that matches part of the name
+    try {
+        const items = fs.readdirSync(VIDEO_DIR);
+        const dirs = items.filter(f => fs.statSync(path.join(VIDEO_DIR, f)).isDirectory());
+        
+        // Try to find a directory that is a substring of animeName or vice-versa
+        const matchDir = dirs.find(d => {
+            const lowD = d.toLowerCase();
+            return searchName.includes(lowD) || lowD.includes(searchName);
+        });
+        
+        if (matchDir) {
+            coverPath = path.join(VIDEO_DIR, matchDir, 'cover.jpg');
+            if (fs.existsSync(coverPath)) return res.sendFile(coverPath);
+        }
+
+        // 3. Look for "Anime Name.jpg" or similar in root
+        const matchImg = items.find(f => {
+            if (fs.statSync(path.join(VIDEO_DIR, f)).isDirectory()) return false;
+            const lowF = f.toLowerCase();
+            return (lowF.startsWith(searchName) || searchName.startsWith(lowF.split('.')[0])) && 
+                   ['.jpg', '.jpeg', '.png', '.webp'].includes(path.extname(f).toLowerCase());
+        });
+        
+        if (matchImg) return res.sendFile(path.join(VIDEO_DIR, matchImg));
+    } catch (e) { console.error('Cover search error:', e); }
+
+    // Fallback: If not found, let the static middleware try (just in case) or return 404
+    res.status(404).send('Cover not found');
+});
+
 // Serve static files from the video directory
 app.use('/stream', express.static(VIDEO_DIR));
 
@@ -103,24 +143,53 @@ const getFiles = (dir, files_ = []) => {
     return files_;
 };
 
+function cleanName(name) {
+    if (!name) return name;
+    return name
+        .replace(/\[.*?\]/g, '') // Remove [Tags]
+        .replace(/\(.*?\)/g, '') // Remove (Tags)
+        .replace(/\./g, ' ')      // Replace dots with spaces
+        .replace(/_/g, ' ')      // Replace underscores with spaces
+        .trim();
+}
+
 function getAnimeMetadata(relativePath) {
     const pathParts = relativePath.split(/[\\/]/);
-    let animeName = 'Uncategorized';
     let fileName = pathParts[pathParts.length - 1];
+    let seriesTitle = 'Uncategorized';
 
     if (pathParts.length > 1) {
-        // If in a subfolder, use the top-level folder name as Anime Name
-        animeName = pathParts[0];
+        // If in a subfolder, use the top-level folder name as the series title
+        seriesTitle = pathParts[0];
     } else {
-        // If in root, try to parse from filename (e.g., "[Group] Anime Name - 01.mkv")
-        const match = fileName.match(/^(?:\[.*?\]\s*)?(.*?)(?:\s*-\s*|\s+\d+)/i);
-        if (match && match[1]) {
-            animeName = match[1].trim();
+        // If in root, parse the series title from the filename
+        let nameOnly = fileName.replace(/\.[^/.]+$/, ""); // remove extension
+        let cleaned = cleanName(nameOnly);
+        
+        // Pattern to find where the episode info starts
+        const epPattern = /(?:S\d+E|E|Episode\s+|Ep\s+|(?:\s-\s))(\d+)/i;
+        const match = cleaned.match(epPattern);
+        
+        if (match) {
+            const epIndex = cleaned.search(epPattern);
+            seriesTitle = cleaned.substring(0, epIndex).trim();
+            // If the seriesTitle is empty (e.g. filename starts with E01), fallback to full cleaned name
+            if (!seriesTitle) seriesTitle = cleaned;
         } else {
-            animeName = fileName.replace(/\.[^/.]+$/, ""); // fallback to filename without extension
+            // Check for trailing numbers that might be episodes (e.g., "Anime Name 01")
+            const trailingEpMatch = cleaned.match(/\s(\d{1,3})$/);
+            if (trailingEpMatch) {
+                seriesTitle = cleaned.substring(0, trailingEpMatch.index).trim();
+            } else {
+                seriesTitle = cleaned;
+            }
         }
     }
-    return { animeName, fileName };
+    
+    return { 
+        animeName: cleanName(seriesTitle), 
+        fileName: cleanName(fileName.replace(/\.[^/.]+$/, "")) 
+    };
 }
 
 // Get list of videos grouped by anime
@@ -152,7 +221,12 @@ app.get('/api/videos', async (req, res) => {
                 subtitles: subFiles.map(sub => ({
                     name: sub,
                     url: `http://localhost:3001/api/subtitles?path=${encodeURIComponent(path.relative(VIDEO_DIR, path.join(dir, sub)).replace(/\\/g, '/'))}`,
-                    lang: sub.match(/([a-z]{2})\.(?:vtt|srt)$/i)?.[1] || 'en'
+                    lang: (() => {
+                        const low = sub.toLowerCase();
+                        if (low.includes('french') || low.includes('.fr.')) return 'fr';
+                        if (low.includes('english') || low.includes('.en.')) return 'en';
+                        return sub.match(/([a-z]{2})\.(?:vtt|srt)$/i)?.[1] || 'und';
+                    })()
                 }))
             });
         });

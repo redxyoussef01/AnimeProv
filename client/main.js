@@ -35,12 +35,18 @@ const continueGrid = document.getElementById('continue-grid');
 const subSelector = document.getElementById('sub-selector');
 const subBtn = document.getElementById('sub-btn');
 const subMenu = document.getElementById('sub-menu');
+const searchInput = document.getElementById('search-input');
+const searchBtn = document.getElementById('search-btn');
+const searchModal = document.getElementById('search-modal');
+const searchResultsList = document.getElementById('search-results');
+const closeSearch = document.getElementById('close-search');
 
 let currentVideoPath = null;
 let lastSavedTime = 0;
 let lastSearchQuery = "";
 let currentSelectedAnime = null;
 let videos = [];
+let airingMap = {}; // Global airing info cache
 
 async function fetchVideos() {
     console.log('Fetching videos from:', `${API_URL}/api/videos`);
@@ -131,17 +137,19 @@ function renderVideos() {
         return;
     }
 
-    animeGrid.innerHTML = videos.map((group, index) => `
-        <div class="anime-card" onclick="window.openAnimeDetail(${index})">
-            <img src="${API_URL}/stream/${encodeURIComponent(group.title)}/cover.jpg" 
-                 onerror="this.src='https://placehold.co/400x600?text=${encodeURIComponent(group.title)}'" 
-                 class="card-img" alt="${group.title}">
-            <div class="card-overlay">
-                <span class="card-meta">${group.episodes.length} Episodes</span>
-                <h3 class="card-title">${group.title}</h3>
+    animeGrid.innerHTML = videos.map((group, index) => {
+        return `
+            <div class="anime-card" onclick="window.openAnimeDetail(${index})">
+                <img src="${API_URL}/stream/${encodeURIComponent(group.title)}/cover.jpg" 
+                     onerror="this.src='https://placehold.co/400x600?text=${encodeURIComponent(group.title)}'" 
+                     class="card-img" alt="${group.title}">
+                <div class="card-overlay">
+                    <span class="card-meta">${group.episodes.length} Episodes</span>
+                    <h3 class="card-title">${group.title}</h3>
+                </div>
             </div>
-        </div>
-    `).join('');
+        `;
+    }).join('');
 }
 
 function getEpDisplay(name) {
@@ -203,12 +211,14 @@ window.openAnimeDetail = async (index) => {
     }
 };
 
-backToHome.onclick = () => {
-    detailView.style.display = 'none';
-    homeView.style.display = 'flex';
-    if (mainPlayer) mainPlayer.pause();
-    fetchVideos();
-};
+if (backToHome) {
+    backToHome.onclick = () => {
+        detailView.style.display = 'none';
+        homeView.style.display = 'flex';
+        if (mainPlayer) mainPlayer.pause();
+        fetchVideos();
+    };
+}
 
 logo.onclick = () => {
     detailView.style.display = 'none';
@@ -276,6 +286,19 @@ window.playVideo = (url, name) => {
             ];
 
             if (allSubs.length > 0) {
+                // Find English subtitle index
+                let englishIndex = allSubs.findIndex(s => 
+                    (s.lang && s.lang.toLowerCase().startsWith('en')) || 
+                    (s.name && (
+                        s.name.toLowerCase().includes('english') || 
+                        s.name.toLowerCase().includes('.en.') ||
+                        s.name.toLowerCase().includes('(en)')
+                    ))
+                );
+                
+                // ONLY auto-enable if English is found
+                const defaultIndex = englishIndex; 
+
                 subSelector.style.display = 'block';
                 allSubs.forEach((sub, i) => {
                     const track = document.createElement('track');
@@ -283,14 +306,29 @@ window.playVideo = (url, name) => {
                     track.label = sub.name;
                     track.srclang = sub.lang;
                     track.src = sub.url;
-                    if (i === 0) track.default = true;
+                    if (i === defaultIndex) track.default = true;
                     mainPlayer.appendChild(track);
                 });
 
+                if (defaultIndex !== -1) {
+                    setTimeout(() => {
+                        // Explicitly disable ALL tracks first to prevent dual-subtitles
+                        for (let i = 0; i < mainPlayer.textTracks.length; i++) {
+                            mainPlayer.textTracks[i].mode = 'disabled';
+                        }
+                        // Enable ONLY the chosen one
+                        if (mainPlayer.textTracks[defaultIndex]) {
+                            mainPlayer.textTracks[defaultIndex].mode = 'showing';
+                        }
+                    }, 200);
+                }
+
                 subMenu.innerHTML = `
-                    <div class="sub-option" onclick="setSubtitle(-1)">Off</div>
+                    <div class="sub-option ${defaultIndex === -1 ? 'active' : ''}" onclick="setSubtitle(-1)">Off</div>
                     ${allSubs.map((sub, i) => `
-                        <div class="sub-option" onclick="setSubtitle(${i})">${sub.name} ${sub.type === 'embedded' ? '(Embed)' : ''}</div>
+                        <div class="sub-option ${i === defaultIndex ? 'active' : ''}" onclick="setSubtitle(${i})">
+                            ${sub.name} ${sub.type === 'embedded' ? '(Embed)' : ''}
+                        </div>
                     `).join('')}
                 `;
             }
@@ -320,6 +358,14 @@ window.setSubtitle = (index) => {
     for (let i = 0; i < tracks.length; i++) {
         tracks[i].mode = (i === index) ? 'showing' : 'disabled';
     }
+    
+    // Update UI active state
+    document.querySelectorAll('.sub-option').forEach((opt, i) => {
+        opt.classList.remove('active');
+        // i-1 because the first option is "Off" (index -1)
+        if (i - 1 === index) opt.classList.add('active');
+    });
+
     subMenu.classList.remove('active');
 };
 
@@ -328,7 +374,11 @@ if (subBtn) subBtn.onclick = (e) => {
     subMenu.classList.toggle('active');
 };
 
-document.onclick = () => { if(subMenu) subMenu.classList.remove('active'); };
+window.onclick = (event) => {
+    if (event.target === searchModal) searchModal.classList.remove('active');
+    if (event.target === torrentModal) torrentModal.classList.remove('active');
+    if (subMenu) subMenu.classList.remove('active');
+};
 
 if (mainPlayer) mainPlayer.ontimeupdate = () => {
     const now = Math.floor(mainPlayer.currentTime);
@@ -434,6 +484,27 @@ if (checkNewBtn) checkNewBtn.onclick = async () => {
     setTimeout(() => checkNewBtn.classList.remove('spinning'), 2000);
 };
 
+// Global Search (Header)
+if (searchBtn) searchBtn.onclick = () => performGlobalSearch();
+if (searchInput) searchInput.onkeypress = (e) => { if (e.key === 'Enter') performGlobalSearch(); };
+if (closeSearch) closeSearch.onclick = () => searchModal.classList.remove('active');
+
+async function performGlobalSearch() {
+    const query = searchInput.value.trim();
+    if (!query) return;
+    
+    searchModal.classList.add('active');
+    searchResultsList.innerHTML = '<div class="loader">Searching Nyaa...</div>';
+    
+    try {
+        const response = await fetch(`${API_URL}/api/torrent/search?q=${encodeURIComponent(query)}`);
+        const results = await response.json();
+        renderSearchResults(results, searchResultsList);
+    } catch (error) { 
+        searchResultsList.innerHTML = '<div class="error">Search failed.</div>'; 
+    }
+}
+
 if (detailSearchBtn) detailSearchBtn.onclick = performSearch;
 if (detailSearchInput) detailSearchInput.onkeypress = (e) => { if (e.key === 'Enter') performSearch(); };
 
@@ -444,26 +515,29 @@ async function performSearch() {
     try {
         const response = await fetch(`${API_URL}/api/torrent/search?q=${encodeURIComponent(query)}`);
         const results = await response.json();
-        renderSearchResults(results);
+        renderSearchResults(results, detailSearchResults);
     } catch (error) { detailSearchResults.innerHTML = '<div class="error">Search failed.</div>'; }
 }
 
-function renderSearchResults(results) {
-    if (!detailSearchResults) return;
+function renderSearchResults(results, container) {
+    if (!container) return;
     if (results.length === 0) {
-        detailSearchResults.innerHTML = '<p class="dim">No results.</p>';
+        container.innerHTML = '<p class="dim">No results found.</p>';
         return;
     }
     const existingFileNames = videos.flatMap(v => v.episodes.map(ep => ep.name.toLowerCase()));
-    detailSearchResults.innerHTML = results.map(t => {
+    container.innerHTML = results.map(t => {
         const isDownloaded = existingFileNames.some(name => t.title.toLowerCase().includes(name) || name.includes(t.title.toLowerCase()));
         return `
-        <div class="search-item glass ${isDownloaded ? 'downloaded' : ''}" style="padding: 10px; margin-bottom: 5px;">
+        <div class="search-item glass ${isDownloaded ? 'downloaded' : ''}">
             <div class="search-info">
-                <h4 style="font-size: 11px;">${t.title}</h4>
+                <h4>${t.title}</h4>
+                <div class="search-meta">
+                    <span class="seeds">${t.seeds} Seeds</span> • <span>${t.size}</span>
+                </div>
             </div>
             <button class="btn-primary btn-sm" onclick="downloadTorrent('${t.magnet.replace(/'/g, "\\'")}')" ${isDownloaded ? 'disabled' : ''}>
-                ${isDownloaded ? '✓' : 'Get'}
+                ${isDownloaded ? '✓' : 'Download'}
             </button>
         </div>
     `;}).join('');
@@ -514,11 +588,50 @@ window.deleteSubscription = async (anime) => {
     } catch (error) { alert('Failed'); }
 };
 
+async function fetchAiringSchedule() {
+    try {
+        const scheduleContainer = document.getElementById('airing-schedule');
+        if (!scheduleContainer) return;
+
+        const todayResponse = await fetch('https://api.jikan.moe/v4/schedules?filter=today');
+        const todayData = await todayResponse.json();
+        
+        if (todayData.data) {
+            const subResponse = await fetch(`${API_URL}/api/subscriptions`);
+            const subs = await subResponse.json();
+            const subNames = subs.map(s => s.anime.toLowerCase());
+
+            const todayStr = new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
+
+            scheduleContainer.innerHTML = todayData.data.map(anime => {
+                const isSubscribed = subNames.some(name => anime.title.toLowerCase().includes(name) || name.includes(anime.title.toLowerCase()));
+                const airTime = anime.broadcast.time || 'TBD';
+                
+                return `
+                    <div class="schedule-item ${isSubscribed ? 'highlight' : ''}">
+                        <img src="${anime.images.jpg.small_image_url}" class="schedule-img">
+                        <div class="schedule-info">
+                            <span class="schedule-title">${anime.title}</span>
+                            <div class="schedule-meta">
+                                <span class="air-time">📅 ${todayStr} • 🕒 ${airTime}</span>
+                                ${isSubscribed ? '<span class="status-tag sm">Following</span>' : ''}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+    } catch (error) { console.error('Airing fetch failed:', error); }
+}
+
 // Start everything
 fetchVideos();
 fetchRecentProgress();
 fetchSubscriptions();
+fetchAiringSchedule();
+
 setInterval(fetchTorrents, 2000);
 setInterval(fetchVideos, 15000);
-setInterval(fetchRecentProgress, 10000); // Refresh continue watching
+setInterval(fetchRecentProgress, 10000);
 setInterval(fetchSubscriptions, 30000);
+setInterval(fetchAiringSchedule, 3600000); // Update schedule every hour

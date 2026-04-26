@@ -1,5 +1,6 @@
 <!DOCTYPE html>
 <html lang="en">
+
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
@@ -9,6 +10,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;800&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="./style.css">
 </head>
+
 <body>
     <div id="app">
         <header>
@@ -18,12 +20,17 @@
             <div class="search-container">
                 <input type="text" id="search-input" placeholder="Search anime torrents...">
                 <button id="search-btn">
-                    <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z"/></svg>
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                        <path fill="currentColor"
+                            d="M15.5 14h-.79l-.28-.27A6.471 6.471 0 0 0 16 9.5 6.5 6.5 0 1 0 9.5 16c1.61 0 3.09-.59 4.23-1.57l.27.28v.79l5 4.99L20.49 19l-4.99-5zm-6 0C7.01 14 5 11.99 5 9.5S7.01 5 9.5 5 14 7.01 14 9.5 11.99 14 9.5 14z" />
+                    </svg>
                 </button>
             </div>
             <nav>
                 <button id="add-torrent-btn" class="btn-primary">
-                    <svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z"/></svg>
+                    <svg viewBox="0 0 24 24" width="20" height="20">
+                        <path fill="currentColor" d="M19 13h-6v6h-2v-6H5v-2h6V5h2v6h6v2z" />
+                    </svg>
                     Add Torrent
                 </button>
             </nav>
@@ -45,8 +52,12 @@
                     <div class="view-header">
                         <h2>Your Collection</h2>
                         <div class="header-actions">
-                            <button id="check-new-btn" class="btn-secondary btn-sm" title="Check for new episodes">Sync All</button>
-                            <button id="refresh-btn" class="btn-icon"><svg viewBox="0 0 24 24" width="20" height="20"><path fill="currentColor" d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z"/></svg></button>
+                            <button id="check-new-btn" class="btn-secondary btn-sm" title="Check for new episodes">Sync
+                                All</button>
+                            <button id="refresh-btn" class="btn-icon"><svg viewBox="0 0 24 24" width="20" height="20">
+                                    <path fill="currentColor"
+                                        d="M17.65 6.35A7.958 7.958 0 0 0 12 4c-4.42 0-7.99 3.58-7.99 8s3.57 8 7.99 8c3.73 0 6.84-2.55 7.73-6h-2.08c-.82 2.33-3.04 4-5.65 4-3.31 0-6-2.69-6-6s2.69-6 6-6c1.66 0 3.14.69 4.22 1.78L13 11h7V4l-2.35 2.35z" />
+                                </svg></button>
                         </div>
                     </div>
                     <div id="anime-grid" class="anime-grid">
@@ -54,8 +65,17 @@
                         <div class="loader">Loading your collection...</div>
                     </div>
                 </div>
-                
+
                 <div class="side-panel">
+                    <div class="schedule-container">
+                        <div class="view-header-sm">
+                            <h3>Release Calendar</h3>
+                            <span class="status-tag">MAL</span>
+                        </div>
+                        <div id="airing-schedule" class="airing-schedule">
+                            <div class="loader-sm">Syncing with MAL...</div>
+                        </div>
+                    </div>
                     <div class="subscriptions-container">
                         <h3>Subscribed Series</h3>
                         <div id="subscription-list" class="subscription-list"></div>
@@ -71,13 +91,15 @@
             <section id="detail-view" class="view" style="display: none;">
                 <div class="detail-container">
                     <div class="detail-main">
-                        <button id="back-to-home" class="btn-secondary btn-sm" style="margin-bottom: 15px;">← Back to Home</button>
+                        <div style="height: 15px;"></div>
                         <div class="player-container glass">
                             <video id="main-player" controls crossorigin="anonymous">
                                 <source src="" type="video/mp4">
                             </video>
                             <div class="player-placeholder">
-                                <div class="play-icon"><svg viewBox="0 0 24 24" width="64" height="64"><path fill="white" d="M8 5.14v14l11-7-11-7z"/></svg></div>
+                                <div class="play-icon"><svg viewBox="0 0 24 24" width="64" height="64">
+                                        <path fill="white" d="M8 5.14v14l11-7-11-7z" />
+                                    </svg></div>
                                 <h3>Select an episode</h3>
                             </div>
                         </div>
@@ -86,7 +108,8 @@
                                 <h1 id="current-title">Anime Title</h1>
                                 <div class="info-actions">
                                     <input type="file" id="cover-upload" style="display: none;" accept="image/*">
-                                    <button id="upload-cover-btn" class="btn-secondary btn-sm" title="Upload cover image">🖼️ Set Cover</button>
+                                    <button id="upload-cover-btn" class="btn-secondary btn-sm"
+                                        title="Upload cover image">🖼️ Set Cover</button>
                                     <div id="sub-selector" class="sub-selector" style="display: none;">
                                         <button id="sub-btn" class="btn-secondary btn-sm">Subtitles</button>
                                         <div id="sub-menu" class="sub-menu glass"></div>
@@ -95,13 +118,13 @@
                             </div>
                             <p id="current-desc">Select an episode to start watching.</p>
                         </div>
-                        
+
                         <div class="episodes-section">
                             <h2>Episodes</h2>
                             <div id="detail-episode-list" class="detail-episode-list"></div>
                         </div>
                     </div>
-                    
+
                     <aside class="detail-sidebar">
                         <div class="search-section">
                             <h3>Find more episodes</h3>
@@ -133,7 +156,10 @@
                 <div class="modal-header">
                     <h2>Search Results</h2>
                     <button id="close-search" class="btn-icon">
-                        <svg viewBox="0 0 24 24" width="24" height="24"><path fill="currentColor" d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+                        <svg viewBox="0 0 24 24" width="24" height="24">
+                            <path fill="currentColor"
+                                d="M19 6.41L17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z" />
+                        </svg>
                     </button>
                 </div>
                 <div id="search-results" class="search-results-list">
@@ -145,4 +171,5 @@
     </div>
     <script type="module" src="/main.js"></script>
 </body>
+
 </html>

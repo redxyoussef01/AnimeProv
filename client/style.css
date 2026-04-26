@@ -170,6 +170,12 @@ video::cue {
     background: rgba(255, 255, 255, 0.1);
 }
 
+.sub-option.active {
+    background: var(--accent-glow);
+    color: white;
+    font-weight: 600;
+}
+
 .video-info p {
     color: var(--text-dim);
 }
@@ -479,6 +485,20 @@ video::cue {
     box-shadow: 0 5px 15px var(--accent-glow);
 }
 
+.btn-primary:disabled {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-dim);
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+}
+
+.btn-sm {
+    padding: 6px 12px;
+    font-size: 12px;
+    border-radius: 8px;
+}
+
 .btn-icon {
     background: transparent;
     border: none;
@@ -552,6 +572,68 @@ video::cue {
     padding: 10px 25px;
     border-radius: 12px;
     cursor: pointer;
+}
+
+/* Search Modal Specifics */
+.search-modal-content {
+    width: 90%;
+    max-width: 800px;
+    max-height: 85vh;
+    display: flex;
+    flex-direction: column;
+    padding: 30px;
+}
+
+.modal-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 20px;
+}
+
+.search-results-list {
+    flex: 1;
+    overflow-y: auto;
+    padding-right: 10px;
+}
+
+.search-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 15px 20px;
+    margin-bottom: 12px;
+    transition: var(--transition);
+}
+
+.search-item:hover {
+    background: rgba(255, 255, 255, 0.08);
+    transform: translateX(5px);
+}
+
+.search-info {
+    flex: 1;
+    margin-right: 20px;
+}
+
+.search-info h4 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: 4px;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.search-meta {
+    font-size: 12px;
+    color: var(--text-dim);
+}
+
+.seeds {
+    color: #4ade80;
+    font-weight: 700;
 }
 
 /* Custom Scrollbar */
@@ -651,6 +733,95 @@ video::cue {
     gap: 20px;
 }
 
+/* Release Calendar */
+.schedule-container {
+    background: rgba(138, 43, 226, 0.05);
+    border-radius: 16px;
+    border: 1px solid var(--glass-border);
+    padding: 15px;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.view-header-sm {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+}
+
+.airing-schedule {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    max-height: 400px;
+    overflow-y: auto;
+    padding-right: 5px;
+}
+
+.schedule-item {
+    display: flex;
+    gap: 10px;
+    padding: 8px;
+    background: rgba(255, 255, 255, 0.03);
+    border-radius: 10px;
+    border: 1px solid transparent;
+    transition: var(--transition);
+}
+
+.schedule-item.highlight {
+    border-color: var(--accent);
+    background: rgba(138, 43, 226, 0.08);
+}
+
+.schedule-img {
+    width: 45px;
+    height: 60px;
+    object-fit: cover;
+    border-radius: 6px;
+}
+
+.schedule-info {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    gap: 4px;
+}
+
+.schedule-title {
+    font-size: 12px;
+    font-weight: 600;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+}
+
+.schedule-meta {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
+.air-time {
+    font-size: 10px;
+    color: var(--text-dim);
+}
+
+.status-tag.sm {
+    padding: 1px 5px;
+    font-size: 8px;
+}
+
+.loader-sm {
+    text-align: center;
+    font-size: 12px;
+    color: var(--accent);
+    padding: 20px;
+}
+
 /* Continue Watching */
 .continue-grid {
     display: grid;
@@ -747,7 +918,25 @@ video::cue {
     background: linear-gradient(transparent, rgba(0,0,0,0.9));
     display: flex;
     flex-direction: column;
-    gap: 5px;
+    gap: 8px;
+}
+
+.card-top-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    width: 100%;
+}
+
+.air-tag {
+    font-size: 9px;
+    font-weight: 800;
+    color: white;
+    background: var(--accent);
+    padding: 3px 8px;
+    border-radius: 6px;
+    text-transform: uppercase;
+    box-shadow: 0 0 10px var(--accent-glow);
 }
 
 .card-title {
